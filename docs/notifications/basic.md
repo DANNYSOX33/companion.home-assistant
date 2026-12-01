@@ -59,19 +59,16 @@ You can attach media and other content to notifications. See [Attachments](/docs
 When tapping on a notification, you can choose to open a URL, which can fall into one of the following buckets:
 
 - A relative URL to your Home Assistant instance, like `/lovelace/test`.
-    - ![iOS](/assets/iOS.svg) If you have multiple servers connected to an iOS or mac app, relative URLs will be treated with respect to the server that sent the notification. 
-- An full URL like `https://example.com`
+    - If you have multiple servers connected to the app, relative URLs will be opened on the server that sent the notification.
+    - You can open a dashboard [view](https://www.home-assistant.io/dashboards/views/) using the [path of the view](https://www.home-assistant.io/dashboards/views/#url-of-a-view), for example: `/dashboard/living_room`.
+- An full URL like `https://example.com`.
+- The More Info panel of an entity, which shows its current state and available controls, using `/?more-info-entity-id=<entity_ID>`. Replace `<entity_ID>` with the ID of the entity you want to view, for example: `/?more-info-entity-id=sun.sun`.
 - For a particular action in Actionable Notifications, see [its documentation](/docs/notifications/actionable-notifications).
 - ![Android](/assets/android.svg) An application using `app://<package name>` where `<package name>` is replaced with the actual package you wish to open.
-- ![Android](/assets/android.svg) The More Info panel of an entity using `entityId:<entity_ID>` where `<entity_id>` is replaced with the entity ID you wish to view. Ex: `entityId:sun.sun`.
 - ![Android](/assets/android.svg) You can also open the notification history by using `settings://notification_history`
 - ![Android](/assets/android.svg) You can also use an [intent scheme URI](https://developer.chrome.com/docs/multidevice/android/intents/#syntax) to start an action in an installed application.
 - ![Android](/assets/android.svg) You can send a specific [deep link](https://developer.android.com/training/app-links#deep-links) to an app by using `deep-link://<deep_link>` where `<deep_link>` is the actual deep link you wish to send.
 - ![Android](/assets/android.svg) If you prefer to not open the app by default and instead do nothing you can use `noAction`.
-
-For relative URLs, you can open a lovelace view in the format `/lovelace/test` where `test` is replaced by your defined [`path`](https://www.home-assistant.io/dashboards/views#path) in the defined view or a lovelace dashboard in the format `/lovelace-dashboard/view` where `/lovelace-dashboard/` is replaced by your defined [`dashboard`](https://www.home-assistant.io/dashboards/dashboards/) URL and `view` is replaced by the defined [`path`](https://www.home-assistant.io/dashboards/views#path) within that dashboard.
-
-
 
 ```yaml
 automation:
@@ -211,6 +208,10 @@ automation:
 ### Notification Color
 
 In Android you can set the `color` of the notification, you can use either the color name or the hex code.
+
+:::note ![iOS](/assets/iOS.svg)
+On iOS, `color` instead sets the background color of a notification icon. See [Notification icon and color](#notification-icon-and-color).
+:::
 
 ```yaml
 automation:
@@ -447,6 +448,10 @@ Not all devices support HTML formatting in notifications, and some formatting ma
 
 You can set the icon for a notification by providing the `icon_url`. The URL provided must be either publicly accessible or can be a relative path (i.e. `/local/icon/icon.png`), more details can be found in [attachments](attachments.md). It is important to note that if you set the `image` then Android will not show the icon for the notification, the `image` will be shown in its place. So the `message` will be shown with the `image` and with the image as the icon.
 
+:::note ![iOS](/assets/iOS.svg)
+On iOS, `icon_url` is used as the sender icon of a communication notification. See [Notification icon and color](#notification-icon-and-color).
+:::
+
 ```yaml
 automation:
   - alias: "Notify of Motion icon"
@@ -617,68 +622,85 @@ automation:
             progress_max: 32
 ```
 
-### Live Updates
+#### Styling the progress bar <span class='beta'>BETA</span> {#styling-the-progress-bar}
 
-On Android 16.0+ you can create "Live updates" notifications. These notifications are pinned to the top of the notification shade and appear on the lockscreen and always-on display. They will also display as a chip in the status bar with an optional short text. This might vary by manufacturer.
-
-For the notification to display as a "Live updates" notification, `title` must be provided.
-
-- `live_update` - set to `true` to display as a "Live updates" notification
-- `critical_text` - set an optional short text to display in the status bar chip
-  - `live_update` must be set to `true` as well
-  - If there is not enough space in the status bar to show the text, only the icon will be displayed
-  - If the `chronometer` parameter is used it will replace the `critical_text` value
+On Android 16.0+, you can customize the progress bar with segments, points, and icons.
 
 :::note
-On Samsung devices you may have to enable "Live notifications for all apps" in developer options to make notifications show a chip in the status bar.
+When using any of these options together with a video attachment, the video attachment will not be shown. The `progress_indeterminate` parameter will also be ignored.
 :::
 
-#### Basic configuration
+The following parameters can be mixed and matched together to style the progress bar:
+
+##### Progress segments
+
+- `progress_segments`. A list of segments that make up the progress bar, each with its own length and optional color.
+  - **Required property**: `length`. The length/size of the segment, any number larger than 0.
+  - **Optional property**: `color`. Hex color code (including '#') for the segment (for example, `"#ff0000"` or `"#00ff00"`).
+
+:::note
+When using segments, `progress_max` is automatically calculated as the sum of all segment lengths.
+:::
+
+##### Progress points
+
+- `progress_points`: A list of markers displayed as points along the progress bar to highlight specific milestones or thresholds.
+  - **Required property**: `position`. The position on the progress bar where the point should appear (must be between 0 and `progress_max`).
+  - **Optional property**: `color`. Hex color code (including '#') for the point (for example, `"#ffde03"`).
+
+##### Progress icons
+
+You can add icons to the progress bar, using Material Design Icons only. Use the format `mdi:icon-name` (for example: `mdi:home` or `mdi:walk`).
+
+- `progress_start_icon`: Icon displayed at the start of the progress bar. For example: `"mdi:battery-10"`.
+- `progress_end_icon`: Icon displayed at the end of the progress bar. For example: `"mdi:battery"` or `"mdi:flag-checkered"`.
+- `progress_tracker_icon`. Icon displayed in a circular badge that tracks the current progress position. For example: `"mdi:lightning-bolt"`.
+
+**Icon colors**
+
+- `progress_start_color`. Color for the start icon. For example: `"#ff0000"`.
+  - **Default**: System accent color.
+- `progress_end_color`: Color for the end icon. For example: `"#00ff00"`.
+  - **Default**: System accent color.
+- `progress_tracker_color`. Color for the tracker icon. For example: `"#ffde03"`.
+  - **Default**: System primary color.
+  - `tracker` will be shown in a circle at the current progress
 
 ```yaml
 automation:
-  - alias: Notify a live update
+  - alias: Notify of car charging progress
     trigger:
       ...
     action:
       - action: notify.mobile_app_<your_device_id_here>
         data:
-          title: "Live update"
-          message: "This will show on the always-on display"
+          title: "Car is currently charged to 50%"
+          message: "Limit is set to 80%"
           data:
-            live_update: true
-            critical_text: "42%"
+            progress: 50
+            progress_segments:
+            - length: 80
+            - length: 20
+              color: "#ff0000"
+            progress_points:
+            - position: 80
+            progress_start_icon: mdi:battery-10
+            progress_end_icon: mdi:battery
+            progress_tracker_icon: mdi:lightning-bolt
+            progress_tracker_color: "#ffde03"
+            tag: progress_style_notification
 ```
 
-These screenshots show how the notifications will display in the statusbar (with or without critical text)
-![Status bar chip](/assets/android/live_updates_without_critical_text.png)
-![Status bar chip when using critical text](/assets/android/live_updates_with_critical_text.png)
+This example will create a notification like the one shown here:
+![Customized progress bar notification](/assets/android/progress_bar_customized.png)
 
-#### Configuration combined with progress, chronometer, tag and icon
+### Live Updates
 
-```yaml
-automation:
-  - alias: Notify a live update
-    trigger:
-      ...
-    action:
-      - action: notify.mobile_app_<your_device_id_here>
-        data:
-          title: Example notification showing progress
-          message: Current progress is 42%
-          data:
-            live_update: true
-            chronometer: true
-            when: 315
-            when_relative: true
-            progress: 42
-            progress_max: 100
-            tag: live_progress_notification
-            notification_icon: mdi:progress-helper
-```
+On Android 16+, `live_update: true` displays a persistent notification pinned to the top of the notification shade, the Lock Screen, and the always-on display, with a status bar chip.
 
-This screenshot shows how the above configuration will appear on the always-on display
-![Example notification showing progress and the chronometer on always-on display](/assets/android/live_updates_always_on_display.png)
+The same field also starts a **Live Activity** <span class="beta">Labs</span> on iOS 17.2+, so a single automation targets both platforms.
+
+See [Live Activity and Live Updates](live-activities.md) for the full payload reference, examples, and platform-specific behavior.
 
 ### Alert Once
 
@@ -702,6 +724,10 @@ On Android you have the option for making a notification only alert once on the 
 ![Android](/assets/android.svg)<br />
 
 On Android you also have the option of changing the notification status bar icon to any icon on [Material Design](https://materialdesignicons.com/). By default the Home Assistant icon will appear. The expected format is the same in Home Assistant `mdi:cellphone`. If you provide an invalid icon name then no icon will be shown.
+
+:::info ![iOS](/assets/iOS.svg)
+On iOS, `notification_icon` instead sets the icon of a communication notification. See [Notification icon and color](#notification-icon-and-color).
+:::
 
 ```yaml
   - alias: Check your phone
@@ -734,6 +760,44 @@ By default Home Assistant notifications do not show up in the Android Auto inter
 ```
 
 ## iOS/macOS Specific
+
+### Live Activity
+
+On iOS 17.2+, `live_update: true` starts a **Live Activity** on the Lock Screen and Dynamic Island. This is the same field Android uses for [Live Updates](#live-updates), so a single automation targets both platforms.
+
+See [Live Activity and Live Updates](live-activities.md) for the full payload reference, examples, and platform-specific behavior.
+
+### Notification icon and color
+
+On iOS, you can give a notification a custom sender icon. When you do, the notification is shown as a communication notification, the same rounded-avatar style used by messaging apps. This requires the notification to have a `title`, which is used as the sender name.
+
+Provide the icon in one of two ways:
+
+- `icon_url`: a URL to an image to use as the icon. It must be publicly accessible or a relative path (such as `/local/icon/icon.png`), following the same rules as [attachments](attachments.md).
+- `notification_icon`: a [Material Design Icon](https://pictogrammers.com/library/mdi/) slug, such as `mdi:cellphone`.
+
+If both are set, `icon_url` takes precedence.
+
+When you use a `notification_icon`, you can also set its colors using hex color values, such as `#03A9F4`. These have no effect on an `icon_url` image.
+
+- `notification_icon_color`: the color of the icon glyph. Defaults to white.
+- `color`: the background color behind the icon. Defaults to the Home Assistant theme color.
+
+```yaml
+automation:
+  - alias: "Notify with a custom icon"
+    trigger:
+      ...
+    action:
+      - action: notify.mobile_app_<your_device_id_here>
+        data:
+          title: "Washing machine"
+          message: "The cycle has finished"
+          data:
+            notification_icon: "mdi:washing-machine"
+            notification_icon_color: "#FFFFFF"
+            color: "#03A9F4"
+```
 
 ### Sounds
 By default the default notification sound (Tri-tone on iOS) will be played upon receiving a notification. See the [Sounds documentation](sounds.md) for details of the available sounds and how to add custom sounds. The default notification sounds (Tri-tone) can be disabled by setting `sound` to `none` in the data payload:
